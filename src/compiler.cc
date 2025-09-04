@@ -158,6 +158,9 @@ struct Compiler : Visitor<Expr> {
   void visit(LiteralExpr& expr) override {
     st.push(FsaAnno::literal(expr));
   }
+  void visit(CaseInsensitiveLiteralExpr& expr) override {
+    st.push(FsaAnno::case_insensitive_literal(expr));
+  }
   void visit(PlusExpr& expr) override {
     visit(*expr.inner);
     st.top().plus(&expr);

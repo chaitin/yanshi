@@ -448,6 +448,50 @@ FsaAnno FsaAnno::literal(LiteralExpr& expr) {
   return r;
 }
 
+FsaAnno FsaAnno::case_insensitive_literal(CaseInsensitiveLiteralExpr& expr) {
+  FsaAnno r;
+  r.fsa.start = 0;
+  long len = 0;
+  if (opt_bytes) {
+    len = expr.literal.size();
+    r.fsa.adj.resize(len+1);
+    REP(i, expr.literal.size()) {
+      long c = (u8)expr.literal[i];
+      // Add both uppercase and lowercase versions for letters
+      if (c >= 'a' && c <= 'z') {
+        r.fsa.adj[i].emplace_back(make_pair(c, c+1), i+1);           // lowercase
+        r.fsa.adj[i].emplace_back(make_pair(c-32, c-32+1), i+1);    // uppercase
+      } else if (c >= 'A' && c <= 'Z') {
+        r.fsa.adj[i].emplace_back(make_pair(c, c+1), i+1);           // uppercase
+        r.fsa.adj[i].emplace_back(make_pair(c+32, c+32+1), i+1);    // lowercase
+      } else {
+        r.fsa.adj[i].emplace_back(make_pair(c, c+1), i+1);          // non-letter
+      }
+    }
+  } else {
+    for (i32 c, i = 0; i < expr.literal.size(); len++) {
+      U8_NEXT_OR_FFFD(expr.literal.c_str(), i, expr.literal.size(), c);
+      r.fsa.adj.emplace_back();
+      // Add both uppercase and lowercase versions for letters
+      if (c >= 'a' && c <= 'z') {
+        r.fsa.adj[len].emplace_back(make_pair(c, c+1), len+1);       // lowercase
+        r.fsa.adj[len].emplace_back(make_pair(c-32, c-32+1), len+1); // uppercase
+      } else if (c >= 'A' && c <= 'Z') {
+        r.fsa.adj[len].emplace_back(make_pair(c, c+1), len+1);       // uppercase
+        r.fsa.adj[len].emplace_back(make_pair(c+32, c+32+1), len+1); // lowercase
+      } else {
+        r.fsa.adj[len].emplace_back(make_pair(c, c+1), len+1);       // non-letter
+      }
+    }
+    r.fsa.adj.emplace_back();
+  }
+  r.fsa.finals.push_back(len);
+  r.assoc.resize(len+1);
+  r.add_assoc(expr);
+  r.deterministic = false; // Case insensitive literals are non-deterministic
+  return r;
+}
+
 void FsaAnno::substring_grammar() {
   long src = fsa.n(), sink = src+1, old_src = fsa.start;
   fsa.start = src;

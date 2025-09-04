@@ -56,6 +56,7 @@ int parse(const LocationFile& locfile, Stmt*& res);
 %token <str> IDENT
 %token <str> BRACED_CODE
 %token <str> STRING_LITERAL
+%token <str> CASE_INSENSITIVE_STRING_LITERAL
 
 %type <action> action
 %type <expr> concat_expr difference_expr factor repeat intersect_expr union_expr union_expr2 unop_expr
@@ -166,6 +167,7 @@ factor:
   | '&' IDENT { string t; $$ = new CallExpr(t, *$2); delete $2; $$->loc = yyloc; }
   | '&' IDENT COLONCOLON IDENT { $$ = new CallExpr(*$2, *$4); delete $2; delete $4; $$->loc = yyloc; }
   | STRING_LITERAL { $$ = new LiteralExpr(*$1); delete $1; $$->loc = yyloc; }
+  | CASE_INSENSITIVE_STRING_LITERAL { $$ = new CaseInsensitiveLiteralExpr(*$1); delete $1; $$->loc = yyloc; }
   | '.' { $$ = new DotExpr(); $$->loc = yyloc; }
   | INTEGER {
       if (opt_bytes && 256 <= $1) {
