@@ -94,6 +94,8 @@ extern "C" int raw_yywrap(yyscan_t yyscanner)
 %s IN_PAREN
 %x IN_Q_STRING
 %x IN_QQ_STRING
+%x IN_Q_STRING_CI
+%x IN_QQ_STRING_CI
 
 D			[0-9]
 H			[0-9A-Fa-f]
@@ -250,6 +252,8 @@ L			[a-zA-Z_\x80-\xff]
 
 ' tmp_str.clear(); tmp_str_pos = yylloc->start; yy_push_state(IN_Q_STRING, yyscanner);
 "\"" tmp_str.clear(); tmp_str_pos = yylloc->start; yy_push_state(IN_QQ_STRING, yyscanner);
+"~'" tmp_str.clear(); tmp_str_pos = yylloc->start; yy_push_state(IN_Q_STRING_CI, yyscanner);
+"~\"" tmp_str.clear(); tmp_str_pos = yylloc->start; yy_push_state(IN_QQ_STRING_CI, yyscanner);
 <IN_Q_STRING>{
   ' {
     yy_pop_state(yyscanner);
@@ -274,8 +278,32 @@ L			[a-zA-Z_\x80-\xff]
   }
   <<EOF>> yy_pop_state(yyscanner); unexpected_eof(yylval, "\"");
 }
+<IN_Q_STRING_CI>{
+  ' {
+    yy_pop_state(yyscanner);
+    if (YY_START == INITIAL || YY_START == IN_PAREN) {
+      yylval->str = new string(tmp_str);
+      yylloc->start = tmp_str_pos;
+      return CASE_INSENSITIVE_STRING_LITERAL;
+    }
+    tmp_bracket += yytext;
+  }
+  <<EOF>> yy_pop_state(yyscanner); unexpected_eof(yylval, "'");
+}
+<IN_QQ_STRING_CI>{
+  "\"" {
+    yy_pop_state(yyscanner);
+    if (YY_START == INITIAL || YY_START == IN_PAREN) {
+      yylval->str = new string(tmp_str);
+      yylloc->start = tmp_str_pos;
+      return CASE_INSENSITIVE_STRING_LITERAL;
+    }
+    tmp_bracket += yytext;
+  }
+  <<EOF>> yy_pop_state(yyscanner); unexpected_eof(yylval, "\"");
+}
 
-<IN_Q_STRING,IN_QQ_STRING>{
+<IN_Q_STRING,IN_QQ_STRING,IN_Q_STRING_CI,IN_QQ_STRING_CI>{
   \\[0-7]+ {
     long c = strtol(yytext+1, NULL, 8);
     if (UCHAR_MAX < c)

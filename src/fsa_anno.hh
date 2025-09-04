@@ -41,4 +41,5 @@ struct FsaAnno {
   static FsaAnno embed(EmbedExpr& expr);
   static FsaAnno epsilon_fsa(EpsilonExpr* expr);
   static FsaAnno literal(LiteralExpr& expr);
+  static FsaAnno case_insensitive_literal(CaseInsensitiveLiteralExpr& expr);
 };
