@@ -342,7 +342,7 @@ struct StmtPrinter : Visitor<Action>, Visitor<Expr>, Visitor<Stmt> {
       depth--;
     }
     if (expr.leaving.size()) {
-      printf("%*s%s\n", 2*depth, "", "@entering");
+      printf("%*s%s\n", 2*depth, "", "@leaving");
       depth++;
       for (auto a: expr.leaving) {
         indent(stdout, depth);
